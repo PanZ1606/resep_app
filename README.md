@@ -2,59 +2,122 @@
 
 Aplikasi Flutter untuk menyimpan resep dan membuat daftar belanja dari beberapa resep sekaligus.
 
-## Cara menjalankan
+| | |
+|---|---|
+| **Nama** | I Komang Panji Pradnyana |
+| **NIM** | 2401020043 |
+| **Program Studi** | Teknik Informatika |
+| **Kelas** | IF Pagi 2 |
 
-1. Buka folder ini di VS Code (terminal di folder yang sama dengan `pubspec.yaml`).
-2. Buat folder platform (android, ios, dll.) yang belum ada:
-   ```
-   flutter create --project-name resep_app .
-   ```
-   Setelah itu **hapus** `test/widget_test.dart` jika muncul (bawaan Flutter, tidak dipakai).
-   Pastikan `lib/main.dart` masih berisi `ResepApp` (bukan contoh counter bawaan).
-3. Ambil dependensi:
-   ```
-   flutter pub get
-   ```
-4. Periksa kode dan jalankan unit test:
-   ```
-   flutter analyze
-   flutter test
-   ```
-5. Jalankan di emulator Android/iOS atau HP asli:
-   ```
-   flutter run
-   ```
+## Fitur
 
-## Menjalankan di web (Chrome)
-
-SQLite di web memakai WebAssembly, jadi perlu satu langkah tambahan (butuh internet):
-
-```
-flutter pub add sqflite_common_ffi_web
-dart run sqflite_common_ffi_web:setup
-flutter run -d chrome
-```
-
-Perintah `setup` mengunduh `sqlite3.wasm` dan `sqflite_sw.js` ke folder `web/`.
-Data tersimpan di browser (IndexedDB), tetap ada setelah halaman di-refresh,
-tetapi hilang jika data situs dihapus. Jangan buka aplikasi di dua tab sekaligus.
-
-## Struktur
-
-```
-lib/
-  models/      ingredient, recipe, shopping_item (fromMap/toMap)
-  services/    database_service (sqflite), recipe_scaler, shopping_merger,
-               recipe_search, validators, format_utils
-  providers/   recipe_provider, shopping_provider (Provider)
-  screens/     daftar resep, form resep, detail resep,
-               pilih resep belanja, daftar belanja
-  widgets/     recipe_card, state_views (loading/kosong/error)
-test/          unit test logika bisnis
-```
+- **Data resep:** nama, jumlah porsi, langkah memasak, dan daftar bahan (nama, jumlah, satuan).
+- **Tambah, lihat, ubah, hapus (CRUD)** resep.
+- **Ubah jumlah porsi** di halaman detail, dan jumlah bahan otomatis menyesuaikan.
+- **Pilih beberapa resep** (beserta porsinya) untuk dibuatkan daftar belanja.
+- **Daftar belanja** yang bisa dicentang satu per satu. Status centang tersimpan.
+- **Pencarian resep** berdasarkan nama atau bahan.
+- **Validasi form** dengan pesan error yang jelas.
+- **Tampilan memuat, data kosong, dan error** di setiap layar yang memuat data.
 
 ## Aturan bisnis
 
-- Jumlah bahan = jumlah asli x (porsi baru / porsi asli), dibulatkan 1 angka desimal.
-- Gabung bahan: nama dan satuan sama dijumlahkan (nama tidak membedakan huruf besar/kecil);
-  nama sama dengan satuan berbeda tetap terpisah.
+1. Jumlah bahan = jumlah asli x (porsi baru / porsi asli), dibulatkan 1 angka di belakang koma.
+2. Saat menggabungkan resep, bahan dengan nama dan satuan yang sama dijumlahkan.
+   Nama dibandingkan tanpa membedakan huruf besar dan kecil.
+3. Bahan dengan nama sama tetapi satuan berbeda tetap ditulis terpisah.
+
+Contoh yang sudah dicakup unit test:
+
+- Resep 2 porsi dengan 200 gram tepung, diubah ke 3 porsi: 300 gram.
+- Gabung 2 butir telur dan 3 butir Telur: 5 butir telur.
+- Gabung 100 gram gula dan 2 sdm gula: tetap 2 baris.
+
+## Teknologi
+
+- Flutter (stable terbaru) dan Dart 3
+- State management: **Provider**
+- Penyimpanan lokal: **sqflite** (di web memakai `sqflite_common_ffi_web`)
+- Navigasi: `Navigator`
+
+## Daftar layar
+
+1. Daftar resep (dengan pencarian)
+2. Detail resep (ubah porsi)
+3. Form tambah dan ubah resep
+4. Pilih resep untuk belanja
+5. Daftar belanja
+
+## Struktur folder
+
+```
+lib/
+  models/      ingredient, recipe, shopping_item (fromMap / toMap)
+  services/    database_service, recipe_scaler, shopping_merger,
+               recipe_search, validators, format_utils, db_factory
+  providers/   recipe_provider, shopping_provider
+  screens/     recipe_list, recipe_detail, recipe_form,
+               shopping_select, shopping_list
+  widgets/     recipe_card, state_views (memuat / kosong / error)
+test/          unit test untuk aturan bisnis
+```
+
+Aturan bisnis ditulis sebagai fungsi Dart biasa di folder `services/` (tanpa widget),
+sehingga bisa diuji terpisah dari tampilan.
+
+## Cara menjalankan
+
+Pastikan Flutter sudah terpasang (`flutter doctor`), lalu buka terminal di folder proyek ini.
+
+### Pertama kali
+
+```bash
+flutter create --project-name resep_app .
+flutter pub get
+flutter pub add sqflite_common_ffi_web
+flutter pub run sqflite_common_ffi_web:setup
+```
+
+Hapus `test/widget_test.dart` jika muncul (file bawaan Flutter, tidak dipakai).
+
+### Menjalankan di Chrome (web)
+
+```bash
+flutter run -d chrome
+```
+
+Agar data tetap ada setelah ditutup, gunakan alamat dan port yang selalu sama:
+
+```bash
+flutter run -d web-server --web-port 8080
+```
+
+lalu buka `http://localhost:8080` di Chrome.
+
+### Menjalankan di Android
+
+Sambungkan HP Android (USB debugging aktif) atau nyalakan emulator, lalu:
+
+```bash
+flutter run
+```
+
+Jika ada lebih dari satu perangkat, pilih dengan `flutter run -d <id>`
+(daftar perangkat: `flutter devices`).
+
+## Menjalankan tes dan analisis kode
+
+```bash
+flutter analyze
+flutter test
+```
+
+Terdapat 19 unit test yang mencakup perubahan porsi, penggabungan bahan,
+pencarian, validasi form, dan format angka.
+
+## Catatan
+
+- Di web, data disimpan di browser (IndexedDB). Data tidak saling terhubung dengan
+  versi Android, dan hilang jika data situs dihapus.
+- Satuan bahan sebaiknya ditulis konsisten (misalnya selalu "gram", bukan "gr")
+  agar bahan yang sama bisa digabung di daftar belanja.
